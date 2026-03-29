@@ -4,6 +4,7 @@ package com.jkc.services.impl;
 import com.jkc.entities.Users;
 import com.jkc.repo.UserRepo;
 import lombok.AllArgsConstructor;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -24,14 +25,20 @@ public class UserDetailsServiceImpl implements UserDetailsService {
             System.out.println("User not found...");
             throw new UsernameNotFoundException("User not found with username :- "+username);
         }
-        List<String> roles = user.getRoles();
-        if(roles==null){
-            roles=new ArrayList<>(List.of("USER"));
+        List<String> hasRoles=new ArrayList<>();
+        if(user.getRoles()!=null){
+            hasRoles.addAll(user.getRoles());
         }
-        return User.builder()
-                .username(username)
-                .password(user.getPassword())
-                .roles(roles.toArray(new String[0]))
-                .build();
+        else {
+            hasRoles.add("ROLE_ADMIN");
+        }
+        List<SimpleGrantedAuthority> authorities = hasRoles
+                .stream()
+                .map(role -> {
+                    System.out.println("Mapping role: " + role);
+                    return new SimpleGrantedAuthority(role);
+                })
+                .toList();
+        return new User(user.getUsername(),user.getPassword(),authorities);
     }
 }
